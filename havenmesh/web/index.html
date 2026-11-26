@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HavenMesh — Autonomous Offline Crisis & Disaster Response Hub</title>
+  <meta name="theme-color" content="#ef4444">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Full-Screen Morse SOS Optical Strobe -->
+  <div id="morse-strobe-overlay" onclick="toggleMorseStrobe(false)"></div>
+
+  <!-- Header & Station Bar -->
+  <header class="top-bar">
+    <div class="brand-section">
+      <div class="brand-badge">
+        <span>🚨</span> HAVENMESH
+      </div>
+      <div>
+        <div class="brand-title" id="header-station-name">Primary Haven Outpost</div>
+        <div class="node-meta">Node: <span id="header-node-id">haven-node</span> • <span id="header-connection-status" style="color: var(--accent-green);">● Offline LAN Active</span></div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline btn-sm" id="theme-toggle-btn" onclick="cycleTheme()" title="Switch Night Vision Mode">
+        🌙 Theme: <span id="current-theme-label">Tactical</span>
+      </button>
+      <button class="btn btn-primary btn-sm" id="global-siren-btn" onclick="toggleAudioSiren()">
+        📢 <span id="siren-btn-text">Distress Siren</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="main-nav">
+    <button class="nav-tab active" data-tab="triage" onclick="switchTab('triage')">
+      🚨 SOS Triage <span class="tab-badge alert" id="badge-immediate-count">0</span>
+    </button>
+    <button class="nav-tab" data-tab="persons" onclick="switchTab('persons')">
+      👥 Survivors & Missing <span class="tab-badge" id="badge-persons-count">0</span>
+    </button>
+    <button class="nav-tab" data-tab="resources" onclick="switchTab('resources')">
+      💧 Supplies & Shelter <span class="tab-badge" id="badge-resources-count">0</span>
+    </button>
+    <button class="nav-tab" data-tab="compendium" onclick="switchTab('compendium')">
+      📖 Survival Compendium
+    </button>
+    <button class="nav-tab" data-tab="beacon" onclick="switchTab('beacon')">
+      📡 Emergency Beacon
+    </button>
+    <button class="nav-tab" data-tab="sync" onclick="switchTab('sync')">
+      🔄 Mesh Sync & Hotspot
+    </button>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="content-area">
+
+    <!-- Overview Stats Banner -->
+    <div class="stat-banner">
+      <div class="stat-card alert">
+        <span class="stat-label">Critical Immediate</span>
+        <span class="stat-value" id="stat-immediate-count">0</span>
+      </div>
+      <div class="stat-card warning">
+        <span class="stat-label">Active SOS Calls</span>
+        <span class="stat-value" id="stat-active-sos">0</span>
+      </div>
+      <div class="stat-card success">
+        <span class="stat-label">Safe Check-Ins</span>
+        <span class="stat-value" id="stat-safe-count">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Missing Reported</span>
+        <span class="stat-value" id="stat-missing-count">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Supplies</span>
+        <span class="stat-value" id="stat-supplies-count">0</span>
+      </div>
+    </div>
+
+    <!-- Official Bulletins Bar -->
+    <div id="bulletin-container" style="margin-bottom: 20px;"></div>
+
+    <!-- TAB 1: SOS & TRIAGE -->
+    <section id="tab-triage" class="tab-content">
+      <div class="control-bar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="sos-filter-input" placeholder="Filter SOS calls by location, victim, notes..." oninput="renderSosList()">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <select id="sos-triage-filter" onchange="loadSosList()" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); padding: 8px 12px; border-radius: var(--radius-sm);">
+            <option value="">All Triage Levels</option>
+            <option value="IMMEDIATE">🔴 Immediate (Life Threatening)</option>
+            <option value="DELAYED">🟡 Delayed (Serious)</option>
+            <option value="MINIMAL">🟢 Minimal (Walking)</option>
+            <option value="EXPECTANT">⚫ Expectant</option>
+          </select>
+          <button class="btn btn-primary" onclick="openSosModal()">
+            🚨 Broadcast Emergency SOS
+          </button>
+        </div>
+      </div>
+      <div class="card-grid" id="sos-cards-grid">
+        <!-- Injected via JavaScript -->
+      </div>
+    </section>
+
+    <!-- TAB 2: SURVIVORS & MISSING REGISTRY -->
+    <section id="tab-persons" class="tab-content" style="display: none;">
+      <div class="control-bar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="persons-search-input" placeholder="Search by name, location, family contact..." oninput="loadPersonsList()">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <select id="persons-status-filter" onchange="loadPersonsList()" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); padding: 8px 12px; border-radius: var(--radius-sm);">
+            <option value="">All Statuses</option>
+            <option value="SAFE">🟢 Confirmed Safe</option>
+            <option value="MISSING">🔴 Missing / Search Request</option>
+            <option value="HOSPITALIZED">🟡 Hospitalized / Triage</option>
+            <option value="SEARCHING_FOR_FAMILY">🔵 Searching for Relatives</option>
+          </select>
+          <button class="btn btn-secondary" onclick="openPersonModal()">
+            👥 Check In / Report Person
+          </button>
+        </div>
+      </div>
+      <div class="card-grid" id="persons-cards-grid">
+        <!-- Injected via JavaScript -->
+      </div>
+    </section>
+
+    <!-- TAB 3: SUPPLIES & SHELTER -->
+    <section id="tab-resources" class="tab-content" style="display: none;">
+      <div class="control-bar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="resources-filter-input" placeholder="Filter supplies by location, type..." oninput="renderResourcesList()">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <select id="resources-type-filter" onchange="loadResourcesList()" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); padding: 8px 12px; border-radius: var(--radius-sm);">
+            <option value="">All Resources</option>
+            <option value="POTABLE_WATER">💧 Potable Drinking Water</option>
+            <option value="FOOD_RATIONS">🍞 Food Rations</option>
+            <option value="FIRST_AID">🩹 First Aid / Medical</option>
+            <option value="GENERATOR_POWER">⚡ Power & Charging</option>
+            <option value="SHELTER_BEDS">⛺ Shelter Beds</option>
+            <option value="COMMUNICATIONS">📻 Radio & Comms</option>
+          </select>
+          <button class="btn btn-secondary" onclick="openResourceModal()">
+            💧 Add Supply Point
+          </button>
+        </div>
+      </div>
+      <div class="card-grid" id="resources-cards-grid">
+        <!-- Injected via JavaScript -->
+      </div>
+    </section>
+
+    <!-- TAB 4: SURVIVAL COMPENDIUM -->
+    <section id="tab-compendium" class="tab-content" style="display: none;">
+      <!-- Interactive CPR Metronome Box -->
+      <div class="tool-banner">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3 style="font-size: 1.15rem; color: var(--accent-red);">❤️ Interactive CPR Tempo Guide (110 BPM)</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Maintain 100-120 compressions/min. Push hard & fast in center of chest. Allow full recoil.</p>
+          </div>
+          <button class="btn btn-primary" id="cpr-metronome-btn" onclick="toggleCprMetronome()">
+            ▶ Start CPR Metronome
+          </button>
+        </div>
+        <div class="metronome-visual">
+          <div class="heart-beat-circle" id="cpr-heart-circle">
+            ❤️
+          </div>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="compendium-search-input" placeholder="Search first aid, water purification, splints, burns..." oninput="loadCompendium()">
+        </div>
+      </div>
+
+      <div class="card-grid" id="compendium-cards-grid">
+        <!-- Injected via JavaScript -->
+      </div>
+    </section>
+
+    <!-- TAB 5: EMERGENCY BEACON & SIGNALS -->
+    <section id="tab-beacon" class="tab-content" style="display: none;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+        
+        <!-- Acoustic Siren Card -->
+        <div class="item-card">
+          <div class="card-header">
+            <div class="card-title">🔊 Acoustic Search & Rescue Siren</div>
+            <span class="badge badge-red">High-Decibel</span>
+          </div>
+          <div class="card-body">
+            Emits an oscillating high-frequency acoustic wave (1.2kHz - 3.2kHz) designed to penetrate through building debris and dense fog to alert search dogs and human rescue teams.
+          </div>
+          <button class="btn btn-primary" onclick="toggleAudioSiren()" style="margin-top: 10px;">
+            <span id="beacon-siren-label">📢 Activate Acoustic Siren</span>
+          </button>
+        </div>
+
+        <!-- Optical Morse Strobe Card -->
+        <div class="item-card">
+          <div class="card-header">
+            <div class="card-title">💡 Optical Morse SOS Strobe</div>
+            <span class="badge badge-amber">Visual Beacon</span>
+          </div>
+          <div class="card-body">
+            Pulses the entire screen at maximum brightness in the international SOS pattern: <strong>3 Short • 3 Long • 3 Short</strong>. Aim phone screen toward search aircraft or distant ridge.
+          </div>
+          <button class="btn btn-secondary" onclick="toggleMorseStrobe(true)" style="margin-top: 10px;">
+            ✨ Start Full-Screen Strobe
+          </button>
+        </div>
+
+        <!-- Ground-to-Air Sign Reference -->
+        <div class="item-card" style="grid-column: 1 / -1;">
+          <div class="card-header">
+            <div class="card-title">🛩️ Ground-to-Air Visual Signal Matrix</div>
+            <span class="badge badge-blue">SAR Standard</span>
+          </div>
+          <div class="card-body">
+            Construct 3-meter (10 ft) symbols on open ground using rocks, logs, or contrasting fabric:
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px;">
+              <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-red); font-size: 1.2rem;">V</strong> — Require Assistance
+              </div>
+              <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-red); font-size: 1.2rem;">X</strong> — Medical Assistance Urgently Needed
+              </div>
+              <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-green); font-size: 1.2rem;">N / Y</strong> — Negative (No) / Affirmative (Yes)
+              </div>
+              <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-cyan); font-size: 1.2rem;">➜</strong> — Indicating Direction of Evacuation
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 6: MESH SYNC & HOTSPOT -->
+    <section id="tab-sync" class="tab-content" style="display: none;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+        
+        <!-- Hotspot QR Code Card -->
+        <div class="item-card">
+          <div class="card-header">
+            <div class="card-title">📱 Connect Phones via Wi-Fi</div>
+            <span class="badge badge-green">Zero-Install</span>
+          </div>
+          <div class="card-body">
+            Anyone connected to this laptop's Wi-Fi or tether hotspot can open this station by scanning this QR code:
+          </div>
+          <div class="qr-container">
+            <div class="qr-box" id="station-qr-box">
+              <!-- SVG QR injected -->
+            </div>
+            <div style="font-size: 0.82rem; color: var(--text-muted);" id="station-qr-url">http://...</div>
+          </div>
+        </div>
+
+        <!-- Store-and-Forward Sync Card -->
+        <div class="item-card">
+          <div class="card-header">
+            <div class="card-title">🔄 Store-and-Forward Mesh Capsule</div>
+            <span class="badge badge-blue">Disaster Sneakernet</span>
+          </div>
+          <div class="card-body">
+            When cell networks are destroyed, volunteers or couriers transport sync capsules between shelters via USB stick or Wi-Fi transfer.
+            <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 10px;">
+              <button class="btn btn-secondary" onclick="exportSyncCapsule()">
+                📥 Export Sync Capsule (.json)
+              </button>
+              <div style="border-top: 1px solid var(--border-subtle); padding-top: 10px;">
+                <label style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 6px;">Import Capsule from Peer Node:</label>
+                <input type="file" id="capsule-file-input" accept=".json" onchange="importSyncCapsule(event)" style="font-size: 0.85rem; color: var(--text-secondary);">
+              </div>
+            </div>
+          </div>
+          <div id="sync-result-status" style="font-size: 0.85rem; padding: 10px; border-radius: var(--radius-sm); display: none;"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: Broadcast SOS Request -->
+  <div class="modal-overlay hidden" id="sos-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color: var(--accent-red);">🚨 Broadcast Emergency SOS</h3>
+        <button class="close-btn" onclick="closeModal('sos-modal')">&times;</button>
+      </div>
+      <form id="sos-form" onsubmit="submitSosRequest(event)">
+        <div class="form-group">
+          <label>Triage Urgency Level *</label>
+          <select id="sos-triage-select" required>
+            <option value="IMMEDIATE">🔴 IMMEDIATE (Life-Threatening / Severe Hemorrhage / Cardiac / Trapped)</option>
+            <option value="DELAYED" selected>🟡 DELAYED (Serious Injury / Broken Bone / Urgent Needs)</option>
+            <option value="MINIMAL">🟢 MINIMAL (Walking Wounded / Minor Cuts / Shelter Needed)</option>
+            <option value="EXPECTANT">⚫ EXPECTANT (Palliative / Critical Non-Survivable)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Emergency Category *</label>
+            <select id="sos-category-select" required>
+              <option value="MEDICAL">Medical Emergency</option>
+              <option value="TRAPPED">Trapped in Debris / Structural</option>
+              <option value="WATER_FOOD">Water & Food Starvation</option>
+              <option value="INFANT_ELDERLY">Infant or Elderly Vulnerable</option>
+              <option value="POWER_HEAT">Power / Freezing Temperatures</option>
+              <option value="HAZARD">Gas Leak / Fire / Flooding</option>
+              <option value="OTHER">Other Urgent Crisis</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Number of People Affected</label>
+            <input type="number" id="sos-num-people" value="1" min="1" max="500">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Precise Location / Coordinates *</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="sos-location" placeholder="e.g. Sector 3, Apt 4B, or GPS coordinates" required style="flex: 1;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="fetchDeviceGps('sos-location')">📍 GPS</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Reporter Name</label>
+            <input type="text" id="sos-reporter-name" placeholder="Survivor or reporting neighbor">
+          </div>
+          <div class="form-group">
+            <label>Contact / Radio / Tent Info</label>
+            <input type="text" id="sos-contact-info" placeholder="Phone, tent #, walkie frequency">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Emergency Description & Specific Hazards *</label>
+          <textarea id="sos-description" rows="3" placeholder="Describe symptoms, structural collapse, injuries, bleeding, or immediate dangers..." required></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('sos-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Transmit SOS Call</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Check In Person -->
+  <div class="modal-overlay hidden" id="person-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">👥 Check In Person / Family Member</h3>
+        <button class="close-btn" onclick="closeModal('person-modal')">&times;</button>
+      </div>
+      <form id="person-form" onsubmit="submitPerson(event)">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="person-name" placeholder="Full legal or known name" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Current Status *</label>
+            <select id="person-status" required>
+              <option value="SAFE">🟢 Safe & Accounted For</option>
+              <option value="MISSING">🔴 Missing / Searching For</option>
+              <option value="HOSPITALIZED">🟡 In Medical Care / Field Clinic</option>
+              <option value="SEARCHING_FOR_FAMILY">🔵 Safe, Searching for Family</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Age Group</label>
+            <select id="person-age">
+              <option value="ADULT">Adult (18-64)</option>
+              <option value="CHILD">Child (0-12)</option>
+              <option value="TEEN">Teen (13-17)</option>
+              <option value="ELDERLY">Elderly (65+)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Current Location / Shelter</label>
+            <input type="text" id="person-current-loc" placeholder="e.g. West High Gymnasium">
+          </div>
+          <div class="form-group">
+            <label>Last Seen Location</label>
+            <input type="text" id="person-last-seen" placeholder="Where last seen before crisis">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Family Contact / Notes</label>
+          <input type="text" id="person-contact" placeholder="Next of kin, phone, or relative to notify">
+        </div>
+        <div class="form-group">
+          <label>Medical Needs or Identification Notes</label>
+          <textarea id="person-notes" rows="2" placeholder="e.g. Needs insulin, wearing red jacket, speaks Spanish"></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('person-modal')">Cancel</button>
+          <button type="submit" class="btn btn-secondary">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Resource -->
+  <div class="modal-overlay hidden" id="resource-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">💧 Register Relief Supply Point</h3>
+        <button class="close-btn" onclick="closeModal('resource-modal')">&times;</button>
+      </div>
+      <form id="resource-form" onsubmit="submitResource(event)">
+        <div class="form-group">
+          <label>Supply / Facility Type *</label>
+          <select id="res-type" required>
+            <option value="POTABLE_WATER">Potable Drinking Water</option>
+            <option value="FOOD_RATIONS">Food & MRE Distribution</option>
+            <option value="FIRST_AID">First Aid / Medical Station</option>
+            <option value="GENERATOR_POWER">Generator Power & Charging Station</option>
+            <option value="SHELTER_BEDS">Emergency Shelter Beds</option>
+            <option value="COMMUNICATIONS">Emergency Radio / Satellite Uplink</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Point Title *</label>
+          <input type="text" id="res-title" placeholder="e.g. Municipal Water Tanker #2" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Location *</label>
+            <input type="text" id="res-location" placeholder="e.g. North Parking Lot, Gate 3" required>
+          </div>
+          <div class="form-group">
+            <label>Quantity Status *</label>
+            <select id="res-quantity" required>
+              <option value="ABUNDANT">🟢 Abundant / Full</option>
+              <option value="MODERATE">🟡 Moderate Stock</option>
+              <option value="CRITICAL_LOW">🟠 Critical Low</option>
+              <option value="DEPLETED">🔴 Depleted</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Operating Hours / Access Instructions</label>
+          <input type="text" id="res-hours" placeholder="e.g. 06:00 - 20:00, bring own containers" value="24/7">
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="res-notes" rows="2" placeholder="e.g. 5,000L available, chlorinated today"></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('resource-modal')">Cancel</button>
+          <button type="submit" class="btn btn-secondary">Register Supply Point</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Single Protocol Reader Modal -->
+  <div class="modal-overlay hidden" id="protocol-modal">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="proto-modal-title">Protocol Details</h3>
+        <button class="close-btn" onclick="closeModal('protocol-modal')">&times;</button>
+      </div>
+      <div id="proto-modal-body" style="font-size: 0.9rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 14px;">
+        <!-- Injected -->
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
