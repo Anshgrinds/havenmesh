@@ -9,6 +9,8 @@
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20external-brightgreen.svg)](pyproject.toml)
 [![Offline First](https://img.shields.io/badge/network-100%25%20offline-orange.svg)](havenmesh/web)
 
+![HavenMesh Offline Crisis Triage and Emergency Hub Dashboard](docs/preview.png)
+
 ---
 
 ## 🌍 The Global Crisis Problem
